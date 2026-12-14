@@ -1,0 +1,13 @@
+===========================================================
+  Servidor interno de DKS  ·  SOLO USO AUTORIZADO
+===========================================================
+
+Hola. Estas son las notas de mantenimiento que dejamos en
+el FTP para el equipo.
+
+- El inventario de la red lo expone el agente que "habla sin
+  contrasena": el servicio SNMP (161/udp, comunidad por defecto).
+- Las credenciales de soporte estan en el recurso compartido
+  de siempre (SMB), en el share "publico".
+
+FLAG{ftp_anonimo_dks}

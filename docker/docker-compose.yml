@@ -1,0 +1,126 @@
+name: lab-servicios-dks
+
+# =======================================================================
+#  Laboratorio DKS - Ataques a servicios comunes
+#  TODOS los servicios son vulnerables A PROPOSITO. Red aislada.
+#  NO lo expongas a ninguna red real.
+# =======================================================================
+
+services:
+
+  # 1) FTP anonimo (21/tcp) --------------------------------------------
+  ftp:
+    image: fauria/vsftpd
+    container_name: dks-ftp
+    entrypoint: ["vsftpd", "/etc/vsftpd/custom.conf"]
+    volumes:
+      - ./ftp/vsftpd.conf:/etc/vsftpd/custom.conf:ro
+      - ./ftp/bienvenida.txt:/var/ftp/bienvenida.txt:ro
+    ports:
+      - "21:21"
+      - "21100-21110:21100-21110"
+    networks: [labnet]
+
+  # 2) SSH con credenciales debiles (22/tcp) ---------------------------
+  ssh:
+    image: rastasheep/ubuntu-sshd:latest
+    container_name: dks-ssh
+    command: >
+      bash -c 'id soporte >/dev/null 2>&1 || useradd -m -s /bin/bash soporte;
+      echo "soporte:S0porte-DKS!" | chpasswd;
+      install -o soporte -g soporte -m 644 /tmp/pista.txt /home/soporte/pista.txt 2>/dev/null;
+      exec /usr/sbin/sshd -D'
+    volumes:
+      - ./ssh/pista.txt:/tmp/pista.txt:ro
+    ports:
+      - "22:22"
+    networks: [labnet]
+
+  # 3) SMB con sesion nula / share invitado (139,445/tcp) --------------
+  smb:
+    image: dperson/samba
+    container_name: dks-smb
+    command: >
+      -p -n
+      -g "map to guest = Bad User"
+      -g "restrict anonymous = 0"
+      -g "server min protocol = NT1"
+      -u "soporte;S0porte-DKS!"
+      -s "publico;/share;yes;yes;yes"
+    volumes:
+      - ./smb/publico:/share:ro
+    ports:
+      - "139:139"
+      - "445:445"
+    networks: [labnet]
+
+  # 4) SNMP con comunidad por defecto 'public' (161/udp) ---------------
+  snmp:
+    image: polinux/snmpd
+    container_name: dks-snmp
+    volumes:
+      - ./snmp/snmpd.conf:/etc/snmp/snmpd.conf:ro
+    ports:
+      - "161:161/udp"
+    networks: [labnet]
+
+  # 5) Redis SIN autenticacion (6379/tcp) ------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: dks-redis
+    command: >
+      sh -c 'redis-server --save "" --appendonly no --protected-mode no &
+      until redis-cli ping >/dev/null 2>&1; do sleep 0.3; done;
+      redis-cli set panel:admin "admin:Panel-DKS-2026" >/dev/null;
+      redis-cli set flag "FLAG{redis_sin_auth_dks}" >/dev/null;
+      redis-cli set pista "Panel de administracion web en el puerto 8080" >/dev/null;
+      echo "redis listo";
+      wait'
+    ports:
+      - "6379:6379"
+    networks: [labnet]
+
+  # 6) MySQL - objetivo de reutilizacion de credenciales (3306/tcp) ----
+  mysql:
+    image: mysql:8.0
+    container_name: dks-mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=root-dks-no-usar
+      - MYSQL_DATABASE=dks
+      - MYSQL_USER=soporte
+      - MYSQL_PASSWORD=S0porte-DKS!
+    volumes:
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3306:3306"
+    networks: [labnet]
+
+  # 7) Panel web con credenciales por defecto (8080->80) ---------------
+  web:
+    image: python:3.12-slim
+    container_name: dks-web
+    command: ["python", "/app/panel.py"]
+    volumes:
+      - ./web/panel.py:/app/panel.py:ro
+    ports:
+      - "8080:80"
+    networks: [labnet]
+
+  # ---- Contenedor ATACANTE (opcional: perfil 'atacante') -------------
+  # Primera construccion pesada (~2-3 GB, descarga Kali). Tambien puedes
+  # atacar desde tu propio Kali al estar los puertos publicados en local.
+  atacante:
+    build: ./atacante
+    container_name: dks-atacante
+    profiles: ["atacante"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    stdin_open: true
+    tty: true
+    volumes:
+      - ../diccionarios:/diccionarios:ro
+    networks: [labnet]
+    command: ["sleep", "infinity"]
+
+networks:
+  labnet:
+    driver: bridge

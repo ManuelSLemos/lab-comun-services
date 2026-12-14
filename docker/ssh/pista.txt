@@ -1,0 +1,7 @@
+Acceso SSH conseguido. Bien.
+
+FLAG{ssh_acceso_dks}
+
+Siguiente paso: la configuracion del panel de administracion
+web esta guardada en Redis (6379/tcp), que esta ABIERTO sin
+contrasena. Busca ahi las credenciales del panel.

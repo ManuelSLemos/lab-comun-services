@@ -1,0 +1,15 @@
+NOTA PARA EL EQUIPO DE SOPORTE
+==============================
+
+Dejo aqui las credenciales de la cuenta de mantenimiento para
+no tener que pedirlas cada vez. OJO: son las mismas en varios
+sitios (ya se que no deberia, pero es lo que hay).
+
+    usuario:  soporte
+    password: S0porte-DKS!
+
+Sirven para:
+  - el acceso SSH del servidor (22/tcp)
+  - la base de datos MySQL (3306/tcp)
+
+FLAG{smb_null_session_dks}
